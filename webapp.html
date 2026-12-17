@@ -1,0 +1,155 @@
+<!--Book of mormon guessing game?-->
+<!-- BYU trivia game -->
+ 
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYU Sports Trivia</title>
+  <link rel="icon" type="image/svg+xml" href="assets/flower.svg">
+  <style>
+    :root { --navy:#0047BA; --blue:#0047BA; --gold:#C0C0C0; --ink:#172333; --paper:#f4f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding:80px 18px 32px; display:grid; place-items:center; background:linear-gradient(140deg,#e9f1f9,#f8f7f2); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .back-link { position:absolute; top:20px; left:18px; padding:10px 16px; border-radius:9px; background:var(--navy); color:white; font-weight:800; text-decoration:none; }
+    .back-link:hover, .back-link:focus-visible { background:var(--blue); }
+    .game { width:min(100%,680px); background:white; border-radius:20px; overflow:hidden; box-shadow:0 18px 55px #002e5d22; }
+    header { padding:28px 32px 24px; color:white; background:var(--navy); border-bottom:5px solid var(--gold); }
+    .eyebrow { margin:0 0 5px; color:#D9D9D9; font-size:.76rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+    h1 { margin:0; font-size:clamp(1.8rem,5vw,2.5rem); line-height:1.1; }
+    main { padding:28px 32px 32px; }
+    .scorebar { display:flex; justify-content:space-between; gap:12px; margin-bottom:14px; color:#4c5d70; font-size:.93rem; font-weight:700; }
+    .category-menu { display:grid; gap:12px; }
+    .category-choice, .menu-button { width:100%; padding:14px 16px; border:0; border-radius:11px; background:var(--navy); color:white; font-weight:800; text-align:left; }
+    .category-choice:hover, .category-choice:focus-visible, .menu-button:hover, .menu-button:focus-visible { background:var(--blue); }
+    .track { height:8px; margin-bottom:25px; background:#e7edf3; border-radius:8px; overflow:hidden; }
+    .progress { height:100%; width:0; background:var(--gold); transition:width .25s ease; }
+    .category { margin:0 0 7px; color:var(--blue); font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    h2 { margin:0 0 22px; font-size:1.35rem; line-height:1.35; }
+    .answers { display:grid; gap:11px; }
+    button { font:inherit; cursor:pointer; }
+    .answer { width:100%; padding:14px 16px; border:2px solid #dbe3eb; border-radius:11px; background:#fff; color:var(--ink); text-align:left; transition:.15s ease; }
+    .answer:hover:not(:disabled), .answer:focus-visible { border-color:var(--blue); background:#f2f8fd; outline:none; }
+    .answer:disabled { cursor:default; }
+    .answer.correct { border-color:#2d8956; background:#edf8f1; }
+    .answer.incorrect { border-color:#c64c4c; background:#fff1f0; }
+    .feedback { min-height:28px; margin:14px 0 0; font-weight:700; }
+    .feedback.good { color:#237246; } .feedback.bad { color:#a73535; }
+    .next, .restart, .menu-button { margin-top:13px; padding:12px 20px; border:0; border-radius:9px; background:var(--navy); color:white; font-weight:800; }
+    .next:hover, .restart:hover, .menu-button:hover { background:var(--blue); }
+    .hidden { display:none; }
+    .result { padding:22px; border-radius:12px; background:var(--paper); text-align:center; }
+    .result strong { display:block; margin-bottom:6px; color:var(--navy); font-size:2rem; }
+    @media(max-width:520px) { header { padding:24px 22px 20px; } main { padding:23px 20px 25px; } }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="fromscratch.html">← Back to Count It All Joy</a>
+  <section class="game" aria-label="BYU sports trivia game">
+    <header><p class="eyebrow">Cougar Country</p><h1>BYU Sports Trivia</h1></header>
+    <main>
+      <div id="categoryMenu">
+        <h2>Choose a decade</h2>
+        <div class="category-menu">
+          <button class="category-choice" data-period="1900s">1900s (1900–1999)</button>
+          <button class="category-choice" data-period="2000s">2000s (2000–2009)</button>
+          <button class="category-choice" data-period="2010s">2010s (2010–2019)</button>
+          <button class="category-choice" data-period="2020s">2020s (2020–2029)</button>
+        </div>
+      </div>
+      <div id="playArea" class="hidden">
+        <div class="scorebar"><span id="questionCount">Question 1 of 10</span><span id="score">Score: 0 / 10</span></div>
+        <div class="track" aria-hidden="true"><div class="progress" id="progress"></div></div>
+        <p class="category" id="category"></p><h2 id="question"></h2>
+        <div class="answers" id="answers"></div>
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+        <button class="next hidden" id="nextButton">Next question</button>
+      </div>
+      <div class="result hidden" id="result" aria-live="polite"></div>
+      <button class="restart hidden" id="restartButton">Play this decade again</button>
+      <button class="menu-button hidden" id="menuButton">Back to decadess</button>
+    </main>
+  </section>
+  <script>
+    const questionSets = {
+      '1900s': [
+        ['Football','What year did BYU finish undefeated and claim its first national championship?',['1984','1979','1990'],0],
+        ['Football','Who was BYU’s head coach during the 1984 championship season?',['LaVell Edwards','Bronco Mendenhall','Gary Crowton'],0],
+        ['Football','Which team did BYU defeat in the 1984 Holiday Bowl?',['Michigan','Oklahoma','Notre Dame'],0],
+        ['Football','How many wins did BYU record in its 1984 championship season?',['11','12','13'],2],
+        ['Football','Which BYU quarterback won the Heisman Trophy in 1990?',['Steve Young','Ty Detmer','Robbie Bosco'],1],
+        ['Football','How many passing yards did Ty Detmer throw for in the 1990 season?',['3,210','4,031','4,500'],1],
+        ['Men’s Basketball','Which BYU player was selected second overall in the 1993 NBA Draft?',['Jimmer Fredette','Danny Ainge','Shawn Bradley'],2],
+        ['Men’s Basketball','In which year did BYU men’s basketball reach the Elite Eight?',['1981','1992','1999'],0],
+        ['Men’s Volleyball','What year did BYU men’s volleyball win its first NCAA championship?',['1999','2004','2013'],0],
+        ['Football','Who was BYU’s head football coach from 1972 through 2000?',['LaVell Edwards','Tom Holmoe','Norm Chow'],0]
+      ],
+      '2000s': [
+        ['Football','Who coached BYU football when it won the 2001 Mountain West title?',['Gary Crowton','Bronco Mendenhall','LaVell Edwards'],0],
+        ['Football','Which award did BYU running back Luke Staley win in 2001?',['Doak Walker Award','Heisman Trophy','Maxwell Award'],0],
+        ['Men’s Volleyball','Which team did BYU defeat to win the 2004 NCAA men’s volleyball title?',['UCLA','Long Beach State','Pepperdine'],1],
+        ['Football','Which team did BYU beat 38–8 in the 2006 Las Vegas Bowl?',['Oregon','UCLA','Oregon State'],0],
+        ['Football','Which team did BYU beat 17–16 in the 2007 Las Vegas Bowl?',['UCLA','Oregon','Utah'],0],
+        ['Football','Who was BYU’s head football coach for the 2006 and 2007 seasons?',['Bronco Mendenhall','Gary Crowton','Kalani Sitake'],0],
+        ['Football','What conference did BYU win in 2007?',['Mountain West Conference','Big 12 Conference','Western Athletic Conference'],0],
+        ['Football','Which team did BYU defeat in the 2009 Las Vegas Bowl?',['Oregon State','Oregon','UCLA'],0],
+        ['Football','What was BYU’s final record in the 2006 season?',['9–4','10–3','11–2'],2],
+        ['Men’s Basketball','Who became BYU men’s basketball head coach in 2005?',['Dave Rose','Mark Pope','Steve Cleveland'],0]
+      ],
+      '2010s': [
+        ['Men’s Basketball','Which BYU star was named the 2011 Naismith College Player of the Year?',['Danny Ainge','Jimmer Fredette','Shawn Bradley'],1],
+        ['Men’s Basketball','Which NBA team drafted Jimmer Fredette in 2011?',['Sacramento Kings','Utah Jazz','Boston Celtics'],0],
+        ['Football','In 2011, BYU began playing football as what?',['An independent','A Big 12 member','A Pac-12 member'],0],
+        ['Football','Which BYU player was selected fifth overall in the 2013 NFL Draft?',['Ziggy Ansah','Zach Wilson','Taysom Hill'],0],
+        ['Men’s Volleyball','What year did BYU men’s volleyball win its fourth NCAA championship?',['2011','2013','2016'],1],
+        ['Women’s Soccer','Which team defeated BYU in the 2012 NCAA championship game?',['Florida State','North Carolina','Stanford'],0],
+        ['Football','Which BYU quarterback was nicknamed “The Magnum”?',['Max Hall','Taysom Hill','Zach Wilson'],1],
+        ['Cross Country','Which BYU team won its first NCAA national championship in 2019?',['Men’s cross country','Men’s track and field','Men’s soccer'],0],
+        ['Football','Who was BYU’s head football coach from 2016 through 2023?',['Kalani Sitake','Bronco Mendenhall','Gary Crowton'],0],
+        ['Women’s Cross Country','What place did BYU women’s cross country finish at the 2019 NCAA Championships?',['First','Second','Third'],1]
+      ],
+      '2020s': [
+        ['Football','What was BYU football’s record in the 2020 regular season?',['10–2','11–1','12–0'],1],
+        ['Football','Which team did BYU defeat in the 2020 Boca Raton Bowl?',['UCF','Oregon','Utah'],0],
+        ['Football','Which NFL team selected Zach Wilson with the second overall pick in 2021?',['New York Jets','Jacksonville Jaguars','New England Patriots'],0],
+        ['Football','In what year did BYU begin competing in the Big 12 Conference?',['2021','2022','2023'],2],
+        ['Football','Which team did BYU defeat in the 2024 Alamo Bowl?',['Colorado','Oregon State','UCF'],0],
+        ['Football','Which BYU running back was drafted by the Atlanta Falcons in 2022?',['Tyler Allgeier','Jamaal Williams','Harvey Unga'],0],
+        ['Football','Who was BYU’s head football coach when it joined the Big 12?',['Kalani Sitake','Bronco Mendenhall','Gary Crowton'],0],
+        ['Football','Which NFL team drafted BYU quarterback Jaren Hall in 2023?',['Minnesota Vikings','New York Jets','Atlanta Falcons'],0],
+        ['Football','Which conference did BYU join in 2023?',['Big 12','Pac-12','Mountain West'],0],
+        ['Men’s Basketball','What is the name of BYU’s home basketball arena?',['Marriott Center','Smith Fieldhouse','LaVell Edwards Stadium'],0]
+      ]
+    };
+    const ROUND_SIZE = 10;
+    let activePeriod = '1900s', round = [], index = 0, points = 0, answered = false;
+    const $ = id => document.getElementById(id);
+    function startRound(period) {
+      activePeriod = period;
+      round = questionSets[period].map(([c,q,a,k])=>({c,q,a,k}));
+      for(let i=round.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[round[i],round[j]]=[round[j],round[i]];}
+      index=0; points=0; $('categoryMenu').classList.add('hidden'); $('playArea').classList.remove('hidden'); $('result').classList.add('hidden'); $('restartButton').classList.add('hidden'); $('menuButton').classList.add('hidden'); showQuestion();
+    }
+    function showQuestion() {
+      answered=false; const item=round[index];
+      $('questionCount').textContent=`Question ${index+1} of ${ROUND_SIZE}`; $('score').textContent=`Score: ${points} / ${ROUND_SIZE}`;
+      $('progress').style.width=`${index/ROUND_SIZE*100}%`; $('category').textContent=item.c; $('question').textContent=item.q;
+      $('feedback').textContent=''; $('feedback').className='feedback'; $('nextButton').classList.add('hidden');
+      $('answers').replaceChildren(...item.a.map((answer,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=answer;b.addEventListener('click',()=>choose(i));return b;}));
+    }
+    function choose(choice) {
+      if(answered)return; answered=true; const item=round[index]; const buttons=[...$('answers').children];
+      buttons.forEach((b,i)=>{b.disabled=true;if(i===item.k)b.classList.add('correct'); else if(i===choice)b.classList.add('incorrect');});
+      if(choice===item.k){points++;$('feedback').textContent='Correct!';$('feedback').classList.add('good');}
+      else {$('feedback').textContent=`Not quite. The answer is ${item.a[item.k]}.`;$('feedback').classList.add('bad');}
+      $('score').textContent=`Score: ${points} / ${ROUND_SIZE}`; $('nextButton').textContent=index===ROUND_SIZE-1?'See your results':'Next question'; $('nextButton').classList.remove('hidden');
+    }
+    $('nextButton').addEventListener('click',()=>{index++;if(index<ROUND_SIZE)showQuestion();else finish();});
+    function finish(){ $('playArea').classList.add('hidden');$('result').classList.remove('hidden');$('result').innerHTML=`<strong>${points} / ${ROUND_SIZE}</strong>${points===ROUND_SIZE?'Perfect round, Cougar!':points>=7?'Great job!':points>=4?'Nice round!':'Keep practicing, Cougar!'}<br>You finished the ${activePeriod} category.`;$('restartButton').classList.remove('hidden');$('menuButton').classList.remove('hidden'); }
+    document.querySelectorAll('.category-choice').forEach(button=>button.addEventListener('click',()=>startRound(button.dataset.period)));
+    $('restartButton').addEventListener('click',()=>startRound(activePeriod));
+    $('menuButton').addEventListener('click',()=>{$('result').classList.add('hidden');$('restartButton').classList.add('hidden');$('menuButton').classList.add('hidden');$('categoryMenu').classList.remove('hidden');});
+  </script>
+</body>
+</html>
